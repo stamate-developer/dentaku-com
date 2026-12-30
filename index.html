@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>関数電卓（スタメイト勉強ツール風）</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    font-family: "Meiryo", "Yu Gothic", sans-serif;
+    background: #f6f8f7;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 10px 142px;
+    position: relative;
+  }
+
+  /* 上部：真ん中に集約した飾り物＋木の棚 */
+  .top-decor-center {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 8px 12px;
+    z-index: 1;
+    user-select: none;
+  }
+  .decor-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 0 6px;
+  }
+  .wood-shelf-bar {
+    width: 100%;
+    max-width: 280px;
+    height: 10px;
+    margin-top: 2px;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #8a5a32 0%, #c69362 50%, #8a5a32 100%);
+    border: 1px solid #6b4222;
+    box-shadow: 0 3px 6px rgba(62, 39, 18, 0.25);
+  }
+  .decor-emoji {
+    font-size: 36px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.12));
+  }
+  .center-books {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .c-book {
+    width: 15px;
+    border-radius: 3px 3px 0 0;
+    box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.35);
+  }
+  .cb1 { height: 34px; background: #e59889; }
+  .cb2 { height: 44px; background: #7ab3a1; }
+  .cb3 { height: 30px; background: #f0c97a; }
+  .cb4 { height: 39px; background: #7b9ec9; }
+
+  /* 下部：上枠なし・下枠あり・大きめで高低差のある明るい本棚 */
+  .bottom-shelf {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 134px;
+    background: transparent;
+    border-top: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .shelf-books-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 6px;
+    overflow: hidden;
+  }
+  .shelf-book {
+    flex: 0 0 auto;
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.38);
+  }
+  .shelf-book::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 12px;
+    height: 3.5px;
+    background: rgba(255, 255, 255, 0.58);
+  }
+  .shelf-book::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 11px;
+    height: 2.5px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .bottom-wood-frame {
+    width: 100%;
+    height: 14px;
+    background: linear-gradient(180deg, #c69362 0%, #9f6a3c 60%, #7c4f2b 100%);
+    border-top: 1px solid #6b4222;
+    box-shadow: 0 -2px 6px rgba(62, 39, 18, 0.25);
+  }
+
+  /* 本体すべて木目調（ボタンと掲示板以外全部木） */
+  .calc {
+    width: 100%;
+    max-width: 380px;
+    padding: 12px;
+    border-radius: 18px;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(92, 54, 28, 0.14) 0px,
+        rgba(92, 54, 28, 0.14) 2px,
+        transparent 2px,
+        transparent 14px
+      ),
+      linear-gradient(145deg, #c69362 0%, #a57042 45%, #b88252 75%, #8a5a32 100%);
+    border: 2px solid #6b4222;
+    box-shadow:
+      0 12px 26px rgba(62, 39, 18, 0.28),
+      inset 0 2px 3px rgba(255, 232, 200, 0.45),
+      inset 0 -3px 6px rgba(62, 39, 18, 0.28);
+    position: relative;
+    z-index: 1;
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .top-bar .left {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #fff8eb;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  .top-bar .right {
+    display: flex;
+    gap: 5px;
+  }
+  .mini-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: bold;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: #ffffff;
+    border: 1px solid #3d3d3d;
+    cursor: pointer;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.28);
+  }
+  .mini-btn:hover { background: #2e2e2e; }
+
+  /* グレーの電光掲示板 */
+  .screen {
+    background: #cbd5e1;
+    border: 2px solid #64748b;
+    border-radius: 11px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    min-height: 82px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
+  }
+  #prevDisplay {
+    min-height: 18px;
+    font-size: 13px;
+    color: #475569;
+    text-align: right;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  #prevDisplay::-webkit-scrollbar { display: none; }
+  #display {
+    font-size: 32px;
+    font-weight: bold;
+    color: #0f172a;
+    text-align: right;
+    overflow-x: auto;
+    white-space: nowrap;
+    line-height: 1.25;
+    scrollbar-width: none;
+  }
+  #display::-webkit-scrollbar { display: none; }
+  #display sup, #prevDisplay sup { font-size: 0.55em; vertical-align: super; }
+  #display sub, #prevDisplay sub { font-size: 0.55em; vertical-align: sub; }
+
+  /* 関数ボタン：黒いボタンに白い文字 */
+  .sci-keys {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .sci-keys button {
+    height: 34px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid #3a3a3a;
+    border-radius: 8px;
+    cursor: pointer;
+    background: #1f1f1f;
+    color: #ffffff;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.28);
+    padding: 0;
+  }
+  .sci-keys button:hover { background: #333333; }
+
+  /* メインボタン：黒いボタンに白い文字 */
+  .main-keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .main-keys button {
+    height: 48px;
+    font-size: 21px;
+    font-weight: bold;
+    border: 1px solid #3a3a3a;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #1a1a1a;
+    color: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
+    padding: 0;
+  }
+  .main-keys button:hover { background: #2d2d2d; }
+  .main-keys button:active, .sci-keys button:active { transform: scale(0.95); }
+  .main-keys .op { background: #111111; border-color: #4a4a4a; }
+  .main-keys .fn { background: #242424; font-size: 18px; }
+  .main-keys .ac { background: #141414; border-color: #555555; font-size: 19px; }
+  .main-keys .eq { background: #0d0d0d; border-color: #555555; font-size: 24px; }
+
+  .panel {
+    display: none;
+    position: absolute;
+    inset: 10px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 12px;
+    flex-direction: column;
+    z-index: 20;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  }
+  .panel.open { display: flex; }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    color: #0f172a;
+    font-size: 15px;
+    font-weight: bold;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 8px;
+  }
+  .panel-actions { display: flex; gap: 6px; }
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: none;
+  }
+  .panel-body::-webkit-scrollbar { display: none; }
+
+  .hist-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    text-align: right;
+    cursor: pointer;
+  }
+  .hist-item:hover { background: #eff6ff; border-color: #bfdbfe; }
+  .hist-expr { font-size: 13px; color: #64748b; }
+  .hist-res { font-size: 18px; color: #0f172a; font-weight: bold; }
+  .hist-empty {
+    color: #94a3b8;
+    text-align: center;
+    margin-top: 32px;
+    font-size: 13px;
+  }
+
+  .guide-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .guide-key { font-weight: bold; color: #1d4ed8; margin-bottom: 2px; }
+  .guide-desc { color: #334155; }
+
+  @media (max-height: 740px) {
+    body { padding: 12px 8px 110px; }
+    .bottom-shelf { height: 104px; }
+    .decor-emoji { font-size: 30px; }
+    .cb1 { height: 28px; }
+    .cb2 { height: 36px; }
+    .cb3 { height: 24px; }
+    .cb4 { height: 32px; }
+    .main-keys button { height: 42px; font-size: 19px; }
+    .sci-keys button { height: 30px; font-size: 12px; }
+    .screen { min-height: 72px; }
+    #display { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="top-decor-center" aria-hidden="true">
+  <div class="decor-row">
+    <span class="decor-emoji">🪴</span>
+    <div class="center-books">
+      <div class="c-book cb1"></div>
+      <div class="c-book cb2"></div>
+      <div class="c-book cb3"></div>
+      <div class="c-book cb4"></div>
+    </div>
+    <span class="decor-emoji">🏆</span>
+    <span class="decor-emoji">🌍</span>
+  </div>
+  <div class="wood-shelf-bar"></div>
+</div>
+
+<div id="bottomShelf" class="bottom-shelf" aria-hidden="true">
+  <div id="shelfBooksRow" class="shelf-books-row"></div>
+  <div class="bottom-wood-frame"></div>
+</div>
+
+<div class="calc">
+  <div class="top-bar">
+    <div class="left">
+      <button id="modeBtn" type="button" class="mini-btn" onclick="toggleMode()">DEG</button>
+      <span>角度</span>
+    </div>
+    <div class="right">
+      <button type="button" class="mini-btn" onclick="togglePanel('guidePanel')">説明</button>
+      <button type="button" class="mini-btn" onclick="togglePanel('historyPanel')">履歴</button>
+    </div>
+  </div>
+
+  <div class="screen">
+    <div id="prevDisplay"></div>
+    <div id="display">0</div>
+  </div>
+
+  <div class="sci-keys">
+    <button type="button" onclick="applyFunc('sin')">sin</button>
+    <button type="button" onclick="applyFunc('cos')">cos</button>
+    <button type="button" onclick="applyFunc('tan')">tan</button>
+    <button type="button" onclick="applyFunc('log')">log</button>
+    <button type="button" onclick="applyFunc('ln')">ln</button>
+
+    <button type="button" onclick="applyFunc('sqrt')">√</button>
+    <button type="button" onclick="applyFunc('sq')">x<sup>2</sup></button>
+    <button type="button" onclick="append('^')">x<sup>y</sup></button>
+    <button type="button" onclick="append('C')">nCr</button>
+    <button type="button" onclick="append('P')">nPr</button>
+
+    <button type="button" onclick="applyFunc('inv')">1/x</button>
+    <button type="button" onclick="applyFunc('fact')">n!</button>
+    <button type="button" onclick="append('π')">π</button>
+    <button type="button" onclick="append('(')">(</button>
+    <button type="button" onclick="append(')')">)</button>
+  </div>
+
+  <div class="main-keys">
+    <button type="button" class="ac" onclick="allClear()">AC</button>
+    <button type="button" class="fn" onclick="backspace()">⌫</button>
+    <button type="button" class="fn" onclick="toggleSign()">+/-</button>
+    <button type="button" class="op" onclick="append('/')">÷</button>
+
+    <button type="button" onclick="append('7')">7</button>
+    <button type="button" onclick="append('8')">8</button>
+    <button type="button" onclick="append('9')">9</button>
+    <button type="button" class="op" onclick="append('*')">×</button>
+
+    <button type="button" onclick="append('4')">4</button>
+    <button type="button" onclick="append('5')">5</button>
+    <button type="button" onclick="append('6')">6</button>
+    <button type="button" class="op" onclick="append('-')">−</button>
+
+    <button type="button" onclick="append('1')">1</button>
+    <button type="button" onclick="append('2')">2</button>
+    <button type="button" onclick="append('3')">3</button>
+    <button type="button" class="op" onclick="append('+')">+</button>
+
+    <button type="button" onclick="append('0')">0</button>
+    <button type="button" onclick="append('.')">.</button>
+    <button type="button" class="fn" onclick="append('%')">%</button>
+    <button type="button" class="eq" onclick="calculate()">=</button>
+  </div>
+
+  <div id="guidePanel" class="panel">
+    <div class="panel-header">
+      <span>ボタンの説明</span>
+      <div class="panel-actions">
+        <button type="button" class="mini-btn" onclick="togglePanel('guidePanel')">閉じる</button>
+      </div>
+    </div>
+    <div id="guideList" class="panel-body"></div>
+  </div>
+
+  <div id="historyPanel" class="panel">
+    <div class="panel-header">
+      <span>計算履歴</span>
+      <div class="panel-actions">
+        <button type="button" class="mini-btn" style="background:#ef4444;border-color:#dc2626;" onclick="clearHistory()">全消去</button>
+        <button type="button" class="mini-btn" onclick="togglePanel('historyPanel')">閉じる</button>
+      </div>
+    </div>
+    <div id="historyList" class="panel-body">
+      <div class="hist-empty">まだ履歴はありません</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* 上枠なし・下枠あり・大きめで高低差のあるパステル本棚 */
+const SHELF_COLORS = [
+  '#e59889', '#f0c97a', '#7ab3a1', '#7b9ec9', '#b8a3d6',
+  '#f2b69b', '#8bc4d4', '#a5c99b', '#e8b4c8', '#dfc288'
+];
+const SHELF_HEIGHTS = [88, 66, 104, 56, 82, 112, 64, 96, 76, 92, 54, 108];
+const SHELF_WIDTHS  = [24, 18, 28, 20, 22, 26, 17, 25, 21, 27];
+
+const shelfBooksRow = document.getElementById('shelfBooksRow');
+for (let i = 0; i < 60; i++) {
+  const b = document.createElement('div');
+  b.className = 'shelf-book';
+  b.style.background = SHELF_COLORS[i % SHELF_COLORS.length];
+  b.style.height = SHELF_HEIGHTS[(i * 3) % SHELF_HEIGHTS.length] + 'px';
+  b.style.width = SHELF_WIDTHS[(i * 7) % SHELF_WIDTHS.length] + 'px';
+  shelfBooksRow.appendChild(b);
+}
+
+const BUTTON_GUIDES = [
+  { key: 'DEG / RAD（角度）', desc: '三角関数の角度を「度（DEG）」か「ラジアン（RAD）」かに切り替えます。' },
+  { key: '説明', desc: 'このボタンの説明一覧を開きます。' },
+  { key: '履歴', desc: '過去の計算一覧を開きます。タップすると答えを画面に入れられます。' },
+  { key: '0〜9 / .', desc: '数字と小数点を入力します。' },
+  { key: '+ − × ÷', desc: '足し算・引き算・掛け算・割り算の記号を入力します。' },
+  { key: '=', desc: '入力した式を計算して答えを出します。' },
+  { key: 'AC', desc: '画面の式をすべて消して 0 に戻します。' },
+  { key: '⌫', desc: '式の一番後ろの文字を1つ消します。' },
+  { key: '+/-', desc: 'プラスとマイナスを切り替えます。' },
+  { key: '%', desc: '今の値を 100 で割った割合（パーセント）にします。' },
+  { key: '( )', desc: '計算の順番をまとめるカッコを入力します。' },
+  { key: 'π', desc: '円周率（約 3.14159…）を入力します。' },
+  { key: '√', desc: '今の数の平方根（ルート）を求めます。例：9 → √ で 3' },
+  { key: 'x²', desc: '今の数を2乗します。例：5 → x² で 25' },
+  { key: 'xʸ', desc: '累乗（何乗か）を計算します。例：2 → xʸ → 3 → = で 8' },
+  { key: '1/x', desc: '逆数（1 ÷ 今の数）を求めます。例：4 → 1/x で 0.25' },
+  { key: 'n!', desc: '階乗（1からその整数まで掛けた数）を求めます。例：5 → n! で 120' },
+  { key: 'nCr', desc: '組合せを計算します。順番を区別しない選び方です。例：5 → nCr → 2 → = で 10' },
+  { key: 'nPr', desc: '順列を計算します。順番を区別する並べ方です。例：5 → nPr → 2 → = で 20' },
+  { key: 'sin / cos / tan', desc: 'サイン・コサイン・タンジェントを計算します（DEG/RAD に従います）。' },
+  { key: 'log', desc: '常用対数（10を何乗するとその数になるか）を求めます。例：100 → log で 2' },
+  { key: 'ln', desc: '自然対数（特別な数 e を底とする対数）を求めます。' }
+];
+
+const guideList = document.getElementById('guideList');
+BUTTON_GUIDES.forEach((item) => {
+  const div = document.createElement('div');
+  div.className = 'guide-item';
+  div.innerHTML = `<div class="guide-key">${escapeHtml(item.key)}</div><div class="guide-desc">${escapeHtml(item.desc)}</div>`;
+  guideList.appendChild(div);
+});
+
+const display = document.getElementById('display');
+const prevDisplay = document.getElementById('prevDisplay');
+const modeBtn = document.getElementById('modeBtn');
+const historyList = document.getElementById('historyList');
+
+let expr = '';
+let isDeg = true;
+const calcHistory = [];
+
+function toggleMode() {
+  isDeg = !isDeg;
+  modeBtn.textContent = isDeg ? 'DEG' : 'RAD';
+}
+
+function togglePanel(id) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  const willOpen = !target.classList.contains('open');
+  document.querySelectorAll('.panel').forEach((p) => p.classList.remove('open'));
+  if (willOpen) target.classList.add('open');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function formatMathHtml(s) {
+  let h = escapeHtml(s);
+  h = h.replace(/\*/g, '×').replace(/\//g, '÷');
+  h = h.replace(/(\d+(?:\.\d+)?)C(\d+(?:\.\d+)?)/g, '<sub>$1</sub>C<sub>$2</sub>');
+  h = h.replace(/(\d+(?:\.\d+)?)P(\d+(?:\.\d+)?)/g, '<sub>$1</sub>P<sub>$2</sub>');
+  h = h.replace(/\^(\([^()]*\)|\d+(?:\.\d+)?|[π])/g, '<sup>$1</sup>');
+  return h;
+}
+
+function factorial(n) {
+  n = Math.round(n);
+  if (n < 0 || !Number.isFinite(n)) throw new Error('Invalid');
+  if (n > 170) return Infinity;
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function nPr(n, r) {
+  n = Math.round(n);
+  r = Math.round(r);
+  if (n < 0 || r < 0 || r > n) return 0;
+  let res = 1;
+  for (let i = 0; i < r; i++) res *= (n - i);
+  return res;
+}
+
+function nCr(n, r) {
+  n = Math.round(n);
+  r = Math.round(r);
+  if (n < 0 || r < 0 || r > n) return 0;
+  r = Math.min(r, n - r);
+  let res = 1;
+  for (let i = 1; i <= r; i++) res = res * (n - r + i) / i;
+  return Math.round(res);
+}
+
+function formatNum(num) {
+  if (typeof num !== 'number' || !Number.isFinite(num)) throw new Error('Invalid');
+  if (Math.abs(num) < 1e-12) return '0';
+  return String(Number(num.toPrecision(12)));
+}
+
+function evalExpr(str) {
+  const s = str
+    .replace(/π/g, `(${Math.PI})`)
+    .replace(/\^/g, '**')
+    .replace(/(\d+(?:\.\d+)?)\s*C\s*(\d+(?:\.\d+)?)/g, 'nCr($1,$2)')
+    .replace(/(\d+(?:\.\d+)?)\s*P\s*(\d+(?:\.\d+)?)/g, 'nPr($1,$2)');
+  const result = Function('nCr', 'nPr', '"use strict"; return (' + s + ')')(nCr, nPr);
+  return formatNum(result);
+}
+
+function updateDisplay() {
+  display.innerHTML = expr === '' ? '0' : formatMathHtml(expr);
+}
+
+function addHistory(expression, result) {
+  const html = formatMathHtml(expression);
+  prevDisplay.innerHTML = `${html} = ${escapeHtml(result)}`;
+  calcHistory.unshift({ html, result });
+  if (calcHistory.length > 50) calcHistory.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  if (calcHistory.length === 0) {
+    historyList.innerHTML = '<div class="hist-empty">まだ履歴はありません</div>';
+    return;
+  }
+  historyList.innerHTML = '';
+  calcHistory.forEach((item) => {
+    const div = document.createElement('div');
+    div.className = 'hist-item';
+    div.innerHTML = `<div class="hist-expr">${item.html} =</div><div class="hist-res">${escapeHtml(item.result)}</div>`;
+    div.onclick = () => {
+      expr = String(item.result);
+      updateDisplay();
+      document.getElementById('historyPanel').classList.remove('open');
+    };
+    historyList.appendChild(div);
+  });
+}
+
+function clearHistory() {
+  calcHistory.length = 0;
+  prevDisplay.innerHTML = '';
+  renderHistory();
+}
+
+function append(ch) {
+  if (ch === '%') {
+    if (expr === '') return;
+    try {
+      const res = formatNum(Number(evalExpr(expr)) / 100);
+      addHistory(expr + '%', res);
+      expr = res;
+    } catch {
+      expr = '';
+      display.textContent = 'エラー';
+      return;
+    }
+    updateDisplay();
+    return;
+  }
+  expr += ch;
+  updateDisplay();
+}
+
+function applyFunc(type) {
+  if (expr === '') return;
+  try {
+    const val = Number(evalExpr(expr));
+    let res;
+    let label = `${type}(${expr})`;
+    if (type === 'sqrt') {
+      if (val < 0) throw new Error('Invalid');
+      res = Math.sqrt(val);
+      label = `√(${expr})`;
+    } else if (type === 'sq') {
+      res = val * val;
+      label = `(${expr})^2`;
+    } else if (type === 'inv') {
+      if (val === 0) throw new Error('Invalid');
+      res = 1 / val;
+      label = `1/(${expr})`;
+    } else if (type === 'fact') {
+      if (val < 0 || !Number.isInteger(val)) throw new Error('Invalid');
+      res = factorial(val);
+      label = `(${expr})!`;
+    } else if (type === 'log') {
+      if (val <= 0) throw new Error('Invalid');
+      res = Math.log10(val);
+    } else if (type === 'ln') {
+      if (val <= 0) throw new Error('Invalid');
+      res = Math.log(val);
+    } else if (type === 'sin') {
+      res = Math.sin(isDeg ? val * Math.PI / 180 : val);
+    } else if (type === 'cos') {
+      res = Math.cos(isDeg ? val * Math.PI / 180 : val);
+    } else if (type === 'tan') {
+      res = Math.tan(isDeg ? val * Math.PI / 180 : val);
+    }
+    const formatted = formatNum(res);
+    addHistory(label, formatted);
+    expr = formatted;
+    updateDisplay();
+  } catch {
+    expr = '';
+    display.textContent = 'エラー';
+  }
+}
+
+function toggleSign() {
+  if (expr === '') return;
+  try {
+    expr = formatNum(-Number(evalExpr(expr)));
+    updateDisplay();
+  } catch {
+    expr = expr.startsWith('-') ? expr.slice(1) : '-' + expr;
+    updateDisplay();
+  }
+}
+
+function allClear() {
+  expr = '';
+  updateDisplay();
+}
+
+function backspace() {
+  expr = expr.slice(0, -1);
+  updateDisplay();
+}
+
+function calculate() {
+  if (expr === '') return;
+  try {
+    const res = evalExpr(expr);
+    addHistory(expr, res);
+    expr = res;
+    updateDisplay();
+  } catch {
+    display.textContent = 'エラー';
+    expr = '';
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  const openPanel = document.querySelector('.panel.open');
+  if (openPanel) {
+    if (e.key === 'Escape') openPanel.classList.remove('open');
+    return;
+  }
+  if (/[0-9+\-*/.^()CP]/.test(e.key)) {
+    append(e.key);
+  } else if (e.key === 'Enter' || e.key === '=') {
+    e.preventDefault();
+    calculate();
+  } else if (e.key === 'Backspace') {
+    backspace();
+  } else if (e.key === 'Escape' || e.key === 'Delete') {
+    allClear();
+  }
+});
+</script>
+</body>
+</html>
